@@ -33,11 +33,28 @@ Postgres, and nginx, all run via Docker Compose.
 ## Quick start
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
+
+This pulls the prebuilt app image, `ghcr.io/benjonesva/osdispatch:latest`
+(amd64 and arm64), so there is nothing to build locally.
 
 Then open **http://localhost:3331** (nginx is the only published port; the
 app and database are internal to the Docker network).
+
+To update to the newest image:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+To run local code changes instead, build over the same tag, then start the
+stack:
+
+```bash
+docker build -t ghcr.io/benjonesva/osdispatch:latest .
+docker compose up -d
+```
 
 ## Default credentials
 
@@ -63,10 +80,13 @@ there's no in-app UI for creating additional dispatchers in this version.
 
 To replace the placeholder accounts with real ones from the start, create
 `db/seed-users.json` (same shape as `db/seed-users.example.json` — driver
-entries use `"pin"`, dispatcher entries use `"password"`) before running
-`docker compose up --build`. The seed step only ever creates missing
-accounts — it never overwrites a credential you've since changed in the
-database.
+entries use `"pin"`, dispatcher entries use `"password"`), then uncomment the
+`volumes` lines under `app` in `docker-compose.yml` and run
+`docker compose up -d`. The file must be readable by the container's non-root
+user (e.g. `chmod 644`). It is mounted at runtime and excluded from image
+builds, so your credentials never end up in an image. The seed step only ever
+creates missing accounts — it never overwrites a credential you've since
+changed in the database.
 
 ## Roles
 
@@ -142,6 +162,7 @@ matter what. `localhost` testing works either way.
 dispatch tracker/
 ├── docker-compose.yml     # postgres + app + nginx
 ├── Dockerfile             # app image (node:20-alpine)
+├── .github/workflows/     # builds and publishes the app image to GHCR
 ├── nginx/default.conf     # reverse proxy + WebSocket upgrade config
 ├── server.js              # Express + Socket.io + auth + telemetry
 ├── docs/screenshots/      # README screenshots
